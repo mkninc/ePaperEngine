@@ -80,3 +80,8 @@ Das Paket geht zweimal raus: als Broadcast und adressiert an den **Host** des
 Panels. Das zweite erreicht ein Panel in einem anderen Subnetz, wo ein Broadcast
 am Router endet. Geweckt wird nur für einen Push — ein Lauf, der mit `unchanged`
 endet, sendet nichts, und die Erreichbarkeitsabfrage weckt das Panel nie.
+
+Akkustand und angeschlossenes Ladegerät stehen als `sensor.epaperengine_battery`
+und `binary_sensor.epaperengine_charger_connected` zur Verfügung. Mit dem
+Ladegerät an einer smarten Steckdose reicht das, um den Akku von dauerhaften
+100 % fernzuhalten; das Beispiel steht unter [Automationen](automationen.md).

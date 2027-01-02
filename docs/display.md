@@ -74,3 +74,8 @@ The packet is sent twice: as a broadcast, and addressed to the panel's own
 **Host**. The second one is what reaches a panel in another subnet, where a
 broadcast stops at the router. Only a push wakes the panel — a run that ends in
 `unchanged` sends nothing, and the reachability probe never wakes it.
+
+The battery level and whether the charger is connected are available as
+`sensor.epaperengine_battery` and `binary_sensor.epaperengine_charger_connected`.
+With the charger on a smart plug that is enough to keep the battery away from a
+permanent 100 %; the example is under [Automations](automationen.md).
