@@ -237,7 +237,11 @@ class Engine:
                     pass
 
     async def probe_display(
-        self, session: aiohttp.ClientSession, max_age_s: float = 30.0
+        self,
+        session: aiohttp.ClientSession,
+        max_age_s: float = 30.0,
+        *,
+        wake: bool = False,
     ) -> dict[str, Any]:
         """Ask the display who it is, at most once every ``max_age_s``.
 
@@ -245,6 +249,9 @@ class Engine:
         panel's "Test connection" button. The cache is what keeps an impatient
         finger on that button from queuing a dozen TLS handshakes; passing
         ``max_age_s=0`` forces a fresh one.
+
+        ``wake`` wakes a sleeping display first. Only the button asks for it; the
+        sensor reports whether the display is awake and must not change that.
         """
         now = time.time()
         cached = self.display
@@ -271,6 +278,7 @@ class Engine:
                         str(host),
                         str(pin),
                         str(display_cfg["mac"]) if display_cfg.get("mac") else None,
+                        wake=wake,
                     )
                     result = {"reachable": True, "host": host, **fields}
                 except RuntimeError as exc:
@@ -909,10 +917,13 @@ async def handle_display(request: web.Request) -> web.Response:
     Answers 200 with ``reachable: false`` and a reason rather than an HTTP error:
     "the display is mute" is an answer to the question, not a failure to answer
     it, and the sensor behind this needs to tell the two apart.
+
+    ``fresh=1`` is the panel's "Test connection": past the cache, and with a
+    magic packet first, so that a sleeping display does not fail the test.
     """
     fresh = _flag(request, "fresh")
     async with aiohttp.ClientSession() as session:
-        result = await engine.probe_display(session, max_age_s=0 if fresh else 30.0)
+        result = await engine.probe_display(session, max_age_s=0 if fresh else 30.0, wake=fresh)
     return web.json_response(result)
 
 

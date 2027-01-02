@@ -21,6 +21,9 @@ stellt dem Panel eine echte Frage. Eine grüne Antwort heißt: die ganze Kette
 steht. Modell, Firmware, Seriennummer und Akkustand stehen weiter unten auf
 derselben Seite.
 
+Ist die MAC-Adresse eingetragen, weckt der Test ein schlafendes Panel vorher.
+Ohne sie schlägt er fehl, solange das Panel schläft.
+
 !!! tip "Dem Panel eine feste Adresse geben"
     Im Router eine **DHCP-Reservierung** für das Display setzen. Holt es sich
     eine neue Adresse, scheitert jeder Push, bis es jemandem auffällt und das
@@ -78,8 +81,9 @@ Netzstrom stellt sich die Frage nicht.
 
 Das Paket geht zweimal raus: als Broadcast und adressiert an den **Host** des
 Panels. Das zweite erreicht ein Panel in einem anderen Subnetz, wo ein Broadcast
-am Router endet. Geweckt wird nur für einen Push — ein Lauf, der mit `unchanged`
-endet, sendet nichts, und die Erreichbarkeitsabfrage weckt das Panel nie.
+am Router endet. Geweckt wird nur für einen Push und für **Verbindung testen** —
+ein Lauf, der mit `unchanged` endet, sendet nichts, und die regelmäßige
+Erreichbarkeitsabfrage weckt das Panel nie.
 
 Akkustand und angeschlossenes Ladegerät stehen als `sensor.epaperengine_battery`
 und `binary_sensor.epaperengine_charger_connected` zur Verfügung. Mit dem

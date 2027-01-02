@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import json
 import pathlib
+import subprocess
 import sys
 import unittest
+from unittest import mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "addon-epaperengine"))
@@ -111,37 +113,88 @@ class TestWakeOnLan(unittest.TestCase):
     """The wake packet must reach a display in another subnet.
 
     ``@weejewel/samsung-mdc`` sends the magic packet to 255.255.255.255 by
-    default, and a limited broadcast is not forwarded by routers. ``push.mjs``
+    default, and a limited broadcast is not forwarded by routers. ``wake.mjs``
     therefore sends a second packet addressed to the display itself.
 
     The checks read the source, as in ``test_push_switch.py``, because Node is
     not available on the CI runner.
     """
 
-    SOURCE = (REPO_ROOT / "addon-epaperengine" / "push.mjs").read_text(encoding="utf-8")
+    ADDON = REPO_ROOT / "addon-epaperengine"
+    WAKE = (ADDON / "wake.mjs").read_text(encoding="utf-8")
+    PUSH = (ADDON / "push.mjs").read_text(encoding="utf-8")
+    PROBE = (ADDON / "probe.mjs").read_text(encoding="utf-8")
 
     def test_the_packet_is_also_addressed_to_the_display(self) -> None:
         self.assertRegex(
-            self.SOURCE,
+            self.WAKE,
             r"for \(const target of \[\{\}, \{ host \}\]\)",
-            "push.mjs no longer sends a wake packet to the display's own address",
+            "wake.mjs no longer sends a wake packet to the display's own address",
         )
-        self.assertIn("await device.wakeup(target)", self.SOURCE)
+        self.assertIn("await device.wakeup(target)", self.WAKE)
 
     def test_the_broadcast_is_kept(self) -> None:
         """``{}`` selects the library default, the broadcast address."""
-        self.assertNotIn("device.wakeup({ host })", self.SOURCE)
+        self.assertNotIn("device.wakeup({ host })", self.WAKE)
 
-    def test_a_wake_that_cannot_be_sent_does_not_fail_the_push(self) -> None:
-        wake = self.SOURCE.split("async function wake()", 1)[1].split("\n}\n", 1)[0]
+    def test_a_wake_that_cannot_be_sent_is_not_an_error(self) -> None:
+        wake = self.WAKE.split("export async function wake(", 1)[1]
         self.assertIn("try {", wake)
         self.assertIn("catch", wake)
 
-    def test_only_a_push_wakes_the_panel(self) -> None:
-        """The probe must report the current state without waking the display,
-        which would falsify the reachability sensor and drain the battery."""
-        probe = (REPO_ROOT / "addon-epaperengine" / "probe.mjs").read_text(encoding="utf-8")
-        self.assertNotIn("device.wakeup(", probe)
+    def test_a_push_wakes_before_it_connects(self) -> None:
+        self.assertLess(
+            self.PUSH.index("await wake(device, host)"),
+            self.PUSH.index("await device.connect()"),
+        )
+
+    def test_the_probe_wakes_only_when_asked_to(self) -> None:
+        """Without the flag the probe must report the current state. Waking the
+        display would falsify the reachability sensor and drain the battery."""
+        self.assertEqual(self.PROBE.count("wake(device"), 1)
+        self.assertIn("if (wakeFirst && mac) await wake(device, host);", self.PROBE)
+        self.assertNotIn("device.wakeup(", self.PROBE)
+
+    def test_every_script_is_copied_into_the_image(self) -> None:
+        dockerfile = (self.ADDON / "Dockerfile").read_text(encoding="utf-8")
+        copied = next(line for line in dockerfile.splitlines() if line.startswith("COPY *.py"))
+        for script in self.ADDON.glob("*.mjs"):
+            self.assertIn(script.name, copied.split())
+
+
+class TestProbeCommand(unittest.TestCase):
+    """Only the explicit connection test may wake the display."""
+
+    HOST, PIN, MAC = "192.0.2.10", "000000", "00:00:5e:00:53:01"
+
+    def _command(self, *args: str, **kwargs: bool) -> list[str]:
+        answer = subprocess.CompletedProcess([], 0, stdout="{}", stderr="")
+        with mock.patch.object(delivery.subprocess, "run", return_value=answer) as run:
+            delivery.probe(*args, **kwargs)
+        command: list[str] = run.call_args.args[0]
+        return command[2:]
+
+    def test_the_sensor_does_not_wake(self) -> None:
+        self.assertEqual(
+            self._command(self.HOST, self.PIN, self.MAC), [self.HOST, self.PIN, self.MAC]
+        )
+
+    def test_the_connection_test_wakes(self) -> None:
+        self.assertEqual(
+            self._command(self.HOST, self.PIN, self.MAC, wake=True),
+            ["--wake", self.HOST, self.PIN, self.MAC],
+        )
+
+    def test_without_a_mac_address_there_is_nothing_to_wake(self) -> None:
+        self.assertEqual(
+            self._command(self.HOST, self.PIN, wake=True), [self.HOST, self.PIN]
+        )
+
+    def test_only_the_uncached_request_wakes(self) -> None:
+        """``fresh=1`` is sent by the panel's button, never by the timer."""
+        server = (REPO_ROOT / "addon-epaperengine" / "server.py").read_text(encoding="utf-8")
+        self.assertIn("max_age_s=0 if fresh else 30.0, wake=fresh)", server)
+        self.assertEqual(server.count("wake=fresh"), 1)
 
 
 if __name__ == "__main__":

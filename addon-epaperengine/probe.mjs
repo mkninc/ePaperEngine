@@ -14,15 +14,23 @@
  * still reachable, and the panel page would rather show one blank row than no
  * page. Only `connect()` failing means unreachable.
  *
- * Usage: node probe.mjs <host> <pin> [mac]
+ * With `--wake` the display is woken first. Only the panel's "Test connection"
+ * asks for that: whoever presses it wants to know whether the connection works,
+ * not whether the display happens to be awake. It takes the MAC address.
+ *
+ * Usage: node probe.mjs [--wake] <host> <pin> [mac]
  */
 
 import { Device } from '@weejewel/samsung-mdc';
 
-const [host, pin, mac] = process.argv.slice(2);
+import { wake } from './wake.mjs';
+
+const args = process.argv.slice(2);
+const wakeFirst = args[0] === '--wake';
+const [host, pin, mac] = wakeFirst ? args.slice(1) : args;
 
 if (!host || !pin) {
-  console.error('usage: probe.mjs <host> <pin> [mac]');
+  console.error('usage: probe.mjs [--wake] <host> <pin> [mac]');
   process.exit(2);
 }
 
@@ -41,8 +49,10 @@ async function ask(fields, key, fn) {
 const fields = {};
 
 try {
-  // No wakeup() here, unlike push.mjs: a probe must report what *is*, and waking
-  // the panel to answer the question "are you awake" would make the sensor lie.
+  // Never without the flag, unlike push.mjs: the probe behind the sensor must
+  // report what *is*, and waking the panel to answer the question "are you
+  // awake" would make the sensor lie.
+  if (wakeFirst && mac) await wake(device, host);
   await device.connect();
 } catch (err) {
   console.error(err?.message ?? String(err));

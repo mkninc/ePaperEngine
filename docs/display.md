@@ -19,6 +19,9 @@ a port is open — it opens TLS:1515, authenticates with the PIN and asks the
 panel a real question. A green answer means the whole chain works. Model,
 firmware, serial number and battery state appear further down the same page.
 
+If the MAC address is filled in, the test wakes a sleeping panel first. Without
+it, the test fails for as long as the panel is asleep.
+
 !!! tip "Give the panel a fixed address"
     Set a **DHCP reservation** for the display in your router. If it picks up a
     new address, every push fails until somebody notices and edits the field —
@@ -72,8 +75,9 @@ power the question does not arise.
 
 The packet is sent twice: as a broadcast, and addressed to the panel's own
 **Host**. The second one is what reaches a panel in another subnet, where a
-broadcast stops at the router. Only a push wakes the panel — a run that ends in
-`unchanged` sends nothing, and the reachability probe never wakes it.
+broadcast stops at the router. Only a push and **Test connection** wake the
+panel — a run that ends in `unchanged` sends nothing, and the periodic
+reachability probe never wakes it.
 
 The battery level and whether the charger is connected are available as
 `sensor.epaperengine_battery` and `binary_sensor.epaperengine_charger_connected`.

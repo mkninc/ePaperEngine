@@ -77,7 +77,8 @@ about the controls changed, it was the integration. Full description under
 ## `push_failed` — the panel does not answer
 
 1. **Settings → Test connection.** It opens TLS:1515 and authenticates; the
-   error message it prints is the real one.
+   error message it prints is the real one. It wakes a sleeping panel only if
+   the MAC address is filled in.
 2. **Has the display changed address?** This is the usual cause. Set a DHCP
    reservation for it.
 3. **Is the PIN still right?** A factory reset of the panel resets it.
