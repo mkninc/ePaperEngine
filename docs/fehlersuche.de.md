@@ -76,7 +76,8 @@ an der Bedienung, war es die Integration. Ganze Beschreibung unter
 ## `push_failed` — das Panel antwortet nicht
 
 1. **Einstellungen → Verbindung testen.** Der Test öffnet TLS:1515 und meldet
-   sich an; die Fehlermeldung, die er ausgibt, ist die echte.
+   sich an; die Fehlermeldung, die er ausgibt, ist die echte. Ein schlafendes
+   Panel weckt er nur, wenn die MAC-Adresse eingetragen ist.
 2. **Hat das Display die Adresse gewechselt?** Das ist der übliche Grund. Eine
    DHCP-Reservierung dafür setzen.
 3. **Stimmt der PIN noch?** Ein Werksreset des Panels setzt ihn zurück.

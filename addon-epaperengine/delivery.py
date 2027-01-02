@@ -151,15 +151,20 @@ def push(host: str, pin: str, url: str, mac: str | None = None) -> None:
     _LOGGER.info("Pushed %s to %s", url, host)
 
 
-def probe(host: str, pin: str, mac: str | None = None) -> dict[str, object]:
+def probe(
+    host: str, pin: str, mac: str | None = None, *, wake: bool = False
+) -> dict[str, object]:
     """Ask the display who it is (MDC read over TLS 1515).
 
     What ``binary_sensor.epaperengine_display_reachable`` is built on
     [Festlegung 2026-08-21]: reachable means *the PIN was accepted and the panel
     answered*, not merely that port 1515 is open. Raises ``RuntimeError`` when
     the connection or the handshake fails — that is the "not reachable" case.
+
+    ``wake`` sends a magic packet first and needs the MAC address. It is meant
+    for the explicit connection test only; the sensor must not wake the display.
     """
-    command = ["node", str(PROBE_SCRIPT), host, pin]
+    command = ["node", str(PROBE_SCRIPT), *(["--wake"] if wake and mac else []), host, pin]
     if mac:
         command.append(mac)
     try:
